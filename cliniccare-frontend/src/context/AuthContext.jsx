@@ -43,7 +43,11 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     await authApi.logout(); clearAccessToken(); localStorage.removeItem('cliniccare_refresh'); localStorage.removeItem('cliniccare_user'); setUser(null);
   };
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading]);
+  const updateCurrentUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('cliniccare_user', JSON.stringify(updatedUser));
+  };
+  const value = useMemo(() => ({ user, loading, login, logout, updateCurrentUser }), [user, loading]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export const useAuth = () => useContext(AuthContext);

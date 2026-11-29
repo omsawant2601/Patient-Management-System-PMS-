@@ -19,7 +19,7 @@ $env:CLINICCARE_BOOTSTRAP_DOCTOR_PASSWORD = "enter-a-strong-password-here"
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend listens on port `8081` by default. The bootstrap variables create
+The backend listens on port `10000` by default. The bootstrap variables create
 the first doctor account only when the username does not already exist. Set
 real values only in your local PowerShell session; do not commit them. The
 currently running local database has no user accounts, so authenticated pages
@@ -28,11 +28,18 @@ require this initial doctor setup before they can be exercised.
 Configure `.env.development`:
 
 ```text
-VITE_API_BASE_URL=http://localhost:8081/api/v1
+VITE_API_BASE_URL=http://localhost:10000/api/v1
 ```
 
 After changing `.env.development`, restart Vite with `Ctrl+C` and `npm run dev`
 so Vite reads the updated API base URL.
+
+For Vercel, set `VITE_API_BASE_URL` to
+`https://mdc-backend-1agx.onrender.com/api/v1` in the project environment
+variables, then redeploy. On Render, set `FRONTEND_URL` to the frontend origin
+`https://mangalmurti-clinic-care.vercel.app` (without a path or trailing slash)
+so the API allows browser requests from Vercel. The API base must include
+`/api/v1`; the frontend origin must not.
 
 ## Existing backend integrations
 
@@ -77,7 +84,7 @@ email was sent.
 
 Configure the Meta callback URL as
 `https://<public-backend-host>/api/v1/webhooks/whatsapp`. The backend must be
-reachable over public HTTPS; `localhost:8081` cannot receive Meta callbacks.
+reachable over public HTTPS; `localhost:10000` cannot receive Meta callbacks.
 Set `WHATSAPP_VERIFY_TOKEN` to a private random string and enter the same value
 as the Verify Token in the Meta dashboard. Also set `WHATSAPP_APP_SECRET` so
 the POST endpoint can validate Meta's `X-Hub-Signature-256` header.

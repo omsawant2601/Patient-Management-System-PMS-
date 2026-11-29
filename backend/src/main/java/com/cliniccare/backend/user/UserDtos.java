@@ -14,5 +14,6 @@ public class UserDtos {
                                 @Pattern(regexp="^[6-9][0-9]{9}$") String mobile) {}
     public record StatusRequest(@NotNull Boolean active) {}
     public record Response(java.util.UUID id, String fullName, String username, String mobile,
-                           AppUser.Role role, boolean active, String email) {}
+                           AppUser.Role role, boolean active, String email, boolean clinicDoctor) {}
+    public record DoctorOption(java.util.UUID id, String fullName) {}
 }

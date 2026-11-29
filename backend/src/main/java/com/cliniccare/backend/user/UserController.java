@@ -3,6 +3,7 @@ package com.cliniccare.backend.user;
 import com.cliniccare.backend.common.ApiResponse;
 import com.cliniccare.backend.auth.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -13,7 +14,11 @@ import java.util.UUID;
 public class UserController {
     private final AppUserRepository users;
     private final AuthService auth;
-    public UserController(AppUserRepository users, AuthService auth){this.users=users;this.auth=auth;}
+    private final String mainDoctorUsername;
+    public UserController(AppUserRepository users, AuthService auth,
+                          @Value("${cliniccare.main-doctor-username:bharatsavant}") String mainDoctorUsername){
+        this.users=users;this.auth=auth;this.mainDoctorUsername=mainDoctorUsername;
+    }
 
     @GetMapping("/me")
     public ApiResponse<UserDtos.Response> me(Authentication authentication) {
@@ -26,8 +31,18 @@ public class UserController {
         return ApiResponse.success("Users", users.findAll().stream().map(this::toResponse).toList());
     }
 
+    @GetMapping("/doctors")
+    public ApiResponse<java.util.List<UserDtos.DoctorOption>> doctors() {
+        return ApiResponse.success("Doctors", users.findAllByRoleAndActiveTrueOrderByFullNameAsc(AppUser.Role.DOCTOR)
+                .stream().map(user -> new UserDtos.DoctorOption(user.getId(), user.getFullName())).toList());
+    }
+
     @PostMapping @PreAuthorize("hasRole('DOCTOR')")
-    public ApiResponse<UserDtos.Response> create(@Valid @RequestBody UserDtos.CreateRequest request) {
+    public ApiResponse<UserDtos.Response> create(@Valid @RequestBody UserDtos.CreateRequest request,
+                                                 Authentication authentication) {
+        AppUser actor=(AppUser) authentication.getDetails();
+        if(request.role()==AppUser.Role.DOCTOR && !isClinicDoctor(actor))
+            throw new com.cliniccare.backend.common.ForbiddenException("Only the main clinic doctor can add doctors");
         if(users.existsByUsernameIgnoreCase(request.username()) || users.existsByMobile(request.mobile()))
             throw new com.cliniccare.backend.common.ConflictException("Username or mobile already exists");
         if(request.email()!=null && users.existsByEmailIgnoreCase(request.email()))
@@ -48,8 +63,14 @@ public class UserController {
     }
 
     @PutMapping("/{id}") @PreAuthorize("hasRole('DOCTOR')")
-    public ApiResponse<UserDtos.Response> update(@PathVariable UUID id, @Valid @RequestBody UserDtos.UpdateRequest request) {
+    public ApiResponse<UserDtos.Response> update(@PathVariable UUID id, @Valid @RequestBody UserDtos.UpdateRequest request,
+                                                 Authentication authentication) {
         AppUser user=users.findById(id).orElseThrow(() -> new com.cliniccare.backend.common.NotFoundException("User not found"));
+        AppUser actor=(AppUser) authentication.getDetails();
+        if(user.getRole()==AppUser.Role.DOCTOR && !isClinicDoctor(actor))
+            throw new com.cliniccare.backend.common.ForbiddenException("Only the main clinic doctor can edit doctor profiles");
+        if(users.existsByMobileAndIdNot(request.mobile(),id))
+            throw new com.cliniccare.backend.common.ConflictException("Mobile already exists");
         if(request.email()!=null && users.existsByEmailIgnoreCaseAndIdNot(request.email(),id))
             throw new com.cliniccare.backend.common.ConflictException("Email already exists");
         user.setFullName(request.fullName()); user.setMobile(request.mobile());
@@ -68,6 +89,10 @@ public class UserController {
 
     private UserDtos.Response toResponse(AppUser u) {
         return new UserDtos.Response(u.getId(),u.getFullName(),u.getUsername(),u.getMobile(),
-                u.getRole(),u.isActive(),u.getEmail());
+                u.getRole(),u.isActive(),u.getEmail(),isClinicDoctor(u));
+    }
+
+    private boolean isClinicDoctor(AppUser user) {
+        return user.getUsername().equalsIgnoreCase(mainDoctorUsername);
     }
 }

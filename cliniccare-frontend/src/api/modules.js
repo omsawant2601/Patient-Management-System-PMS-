@@ -16,6 +16,7 @@ export const authApi = {
 export const userApi = {
   me: () => api.get('/users/me'),
   list: () => api.get('/users'),
+  doctors: () => api.get('/users/doctors'),
   create: (payload) => api.post('/users', payload),
   get: (id) => api.get(`/users/${id}`),
   update: (id, payload) => api.put(`/users/${id}`, payload),

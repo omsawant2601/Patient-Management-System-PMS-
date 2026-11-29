@@ -10,7 +10,7 @@ never commit secrets.
 
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
-| `SERVER_PORT` | `8081` | HTTP port for the API |
+| `PORT` | `10000` | HTTP port for the API; Render supplies the service port |
 | `DATABASE_URL` | `jdbc:postgresql://localhost:5432/cliniccare` | PostgreSQL JDBC URL |
 | `DATABASE_USERNAME` | `postgres` | Database user |
 | `DATABASE_PASSWORD` | empty | Database password; set this before connecting to PostgreSQL |
@@ -30,14 +30,28 @@ startup. The API health check is at `/api/v1/health`. Actuator exposes the
 | `CLINIC_NAME` | `ClinicCare` | Clinic name used in application output |
 | `CLINIC_CONTACT` | empty | Clinic contact information |
 | `CLINIC_ADDRESS` | empty | Clinic address |
-| `FRONTEND_URL` | `http://localhost:5173` | Frontend origin, including password-recovery links |
+| `FRONTEND_URL` | `http://localhost:5173` | Frontend origin allowed by CORS and used in password-recovery links |
 | `CLINICCARE_BOOTSTRAP_DOCTOR_USERNAME` | empty | Optional initial doctor username |
 | `CLINICCARE_BOOTSTRAP_DOCTOR_PASSWORD` | empty | Optional initial doctor password |
 | `CLINICCARE_BOOTSTRAP_DOCTOR_EMAIL` | empty | Optional initial doctor email |
+| `CLINICCARE_MAIN_DOCTOR_USERNAME` | `bharatsavant` | Login username allowed to add doctors and edit doctor profiles |
 
 Bootstrap credentials are used to create the initial doctor account when
 configured. Use a strong password and remove these values from the environment
 after initial setup.
+
+## Vercel and Render deployment
+
+Set these values in the hosting services (the API base includes `/api/v1`;
+`FRONTEND_URL` is only the frontend origin):
+
+- Vercel: `VITE_API_BASE_URL=https://mdc-backend-1agx.onrender.com/api/v1`
+- Render: `FRONTEND_URL=https://mangalmurti-clinic-care.vercel.app`
+
+Redeploy both services after changing the variables or backend CORS settings.
+Check that `https://mdc-backend-1agx.onrender.com/api/v1/health` returns a
+successful response. A Render service that has gone idle may take time to wake;
+retry the health check once it has started.
 
 ## Email and password recovery
 

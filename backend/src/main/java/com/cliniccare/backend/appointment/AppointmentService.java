@@ -78,10 +78,13 @@ public class AppointmentService {
         return toResponse(a);
     }
 
+    @Transactional(readOnly=true)
     public AppointmentDtos.Response get(UUID id){return toResponse(appointments.findById(id).orElseThrow(() -> new NotFoundException("Appointment not found"))); }
+    @Transactional(readOnly=true)
     public List<AppointmentDtos.Response> history(UUID patientId){
         return appointments.findByPatientIdOrderByScheduledAtDesc(patientId).stream().map(this::toResponse).toList();
     }
+    @Transactional(readOnly=true)
     public Page<AppointmentDtos.Response> list(int page,int size,UUID patientId,UUID doctorId,Instant from,Instant to){
         Pageable p=PageRequest.of(page,size,Sort.by("scheduledAt").ascending());
         Page<Appointment> result;

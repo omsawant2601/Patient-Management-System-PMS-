@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate,useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -12,10 +12,11 @@ const schema=yup.object({patientId:yup.string().required(),appointmentId:yup.str
 export default function ConsultationsPage(){
  const [rows,setRows]=useState([]),[patients,setPatients]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[modal,setModal]=useState(false),[edit,setEdit]=useState(null);
  const [searchParams,setSearchParams]=useSearchParams();
+ const navigate=useNavigate();
  const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm({resolver:yupResolver(schema)});
  useEffect(()=>{patientApi.list({page:0,size:100}).then(r=>setPatients(r.data.data.content||[])).catch(e=>setError(apiError(e))).finally(()=>setLoading(false))},[]);
  const open=useCallback(p=>{setEdit(null);reset({patientId:p||'',appointmentId:'',consultationDate:'',symptoms:'',diagnosis:'',clinicalNotes:'',followUpRecommendations:''});setModal(true)},[reset]);
- const save=async v=>{try{const payload={...v,appointmentId:v.appointmentId||null,consultationDate:v.consultationDate?new Date(v.consultationDate).toISOString():null};if(edit)await consultationApi.update(edit.id,payload);else await consultationApi.create(payload);setModal(false);if(v.patientId){const r=await consultationApi.history(v.patientId);setRows(r.data.data||[])}}catch(e){setError(apiError(e))}};
+ const save=async v=>{try{const payload={...v,appointmentId:v.appointmentId||null,consultationDate:v.consultationDate?new Date(v.consultationDate).toISOString():null};if(edit){await consultationApi.update(edit.id,payload);setModal(false);if(v.patientId){const r=await consultationApi.history(v.patientId);setRows(r.data.data||[])}}else{await consultationApi.create(payload);setModal(false);navigate(`/patients/${v.patientId}`)}}catch(e){setError(apiError(e))}};
  const choosePatient=async id=>{if(!id)return setRows([]);try{setLoading(true);const r=await consultationApi.history(id);setRows(r.data.data||[])}catch(e){setError(apiError(e))}finally{setLoading(false)}};
  useEffect(()=>{
   const patientId=searchParams.get('patientId');

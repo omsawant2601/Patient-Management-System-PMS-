@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate,useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -12,8 +12,9 @@ const schema=yup.object({patientId:yup.string().required('Patient is required'),
 export default function AppointmentsPage(){
  const [rows,setRows]=useState([]),[patients,setPatients]=useState([]),[doctors,setDoctors]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[modal,setModal]=useState(false),[edit,setEdit]=useState(null);
  const [searchParams,setSearchParams]=useSearchParams();
+ const navigate=useNavigate();
  const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm({resolver:yupResolver(schema)});
- const load=async()=>{setLoading(true);setError('');try{const [a,p,u]=await Promise.all([appointmentApi.list({page:0,size:100}),patientApi.list({page:0,size:100}),userApi.list().catch(()=>({data:{data:[]}}))]);setRows(a.data.data.content||[]);setPatients(p.data.data.content||[]);setDoctors(u.data.data.filter(x=>x.role==='DOCTOR'))}catch(e){setError(apiError(e))}finally{setLoading(false)}};
+ const load=async()=>{setLoading(true);setError('');try{const [a,p,d]=await Promise.all([appointmentApi.list({page:0,size:100}),patientApi.list({page:0,size:100}),userApi.doctors()]);setRows(a.data.data.content||[]);setPatients(p.data.data.content||[]);setDoctors(d.data.data||[])}catch(e){setError(apiError(e))}finally{setLoading(false)}};
  useEffect(()=>{load()},[]);
  useEffect(()=>{
   const patientId=searchParams.get('patientId');
@@ -32,7 +33,7 @@ export default function AppointmentsPage(){
  },[searchParams,setSearchParams,reset]);
  const open=()=>{setEdit(null);reset({patientId:'',doctorId:'',scheduledAt:'',durationMinutes:15,appointmentType:'CONSULTATION',notes:''});setModal(true)};
  const openEdit=a=>{setEdit(a);reset({scheduledAt:a.scheduledAt?.slice(0,16),durationMinutes:a.durationMinutes,notes:a.notes||''});setModal(true)};
- const save=async v=>{setError('');try{if(edit){await appointmentApi.reschedule(edit.id,{scheduledAt:new Date(v.scheduledAt).toISOString(),durationMinutes:Number(v.durationMinutes),notes:v.notes});}else{await appointmentApi.create({...v,durationMinutes:Number(v.durationMinutes),scheduledAt:new Date(v.scheduledAt).toISOString()});}setModal(false);await load()}catch(e){setError(apiError(e))}};
+ const save=async v=>{setError('');try{if(edit){await appointmentApi.reschedule(edit.id,{scheduledAt:new Date(v.scheduledAt).toISOString(),durationMinutes:Number(v.durationMinutes),notes:v.notes});setModal(false);await load()}else{await appointmentApi.create({...v,durationMinutes:Number(v.durationMinutes),scheduledAt:new Date(v.scheduledAt).toISOString()});setModal(false);navigate(`/patients/${v.patientId}`)}}catch(e){setError(apiError(e))}};
  const cancel=async a=>{if(!confirm(`Cancel appointment ${a.appointmentNumber}?`))return;try{await appointmentApi.cancel(a.id);await load()}catch(e){setError(apiError(e))}};
  const changeStatus=async(a,status)=>{try{await appointmentApi.setStatus(a.id,status);await load()}catch(e){setError(apiError(e))}};
  return <>

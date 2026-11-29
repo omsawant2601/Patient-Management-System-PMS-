@@ -26,9 +26,9 @@ public class UserBootstrap implements ApplicationRunner {
                 && users.findByUsernameIgnoreCase(doctorUsername).isEmpty()) {
             AppUser user=new AppUser();
             user.setUsername(doctorUsername);
-            user.setFullName("Clinic Doctor");
+            user.setFullName("Bharat");
             user.setEmail(doctorEmail.isBlank()?null:doctorEmail);
-            user.setMobile("9999999999");
+            user.setMobile("9075540494");
             user.setRole(AppUser.Role.DOCTOR);
             user.setPasswordHash(auth.passwordEncoder().encode(doctorPassword));
             user.setActive(true);

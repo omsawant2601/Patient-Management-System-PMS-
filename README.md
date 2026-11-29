@@ -38,11 +38,11 @@ cd backend
 ```
 
 Flyway applies pending database migrations at startup. The API listens on
-`http://localhost:8081` by default, with its API base at
-`http://localhost:8081/api/v1`.
+`http://localhost:10000` by default, with its API base at
+`http://localhost:10000/api/v1`.
 
-The health endpoint is `http://localhost:8081/api/v1/health`. For an Android
-emulator, use `http://10.0.2.2:8081/api/v1` as the API base URL.
+The health endpoint is `http://localhost:10000/api/v1/health`. For an Android
+emulator, use `http://10.0.2.2:10000/api/v1` as the API base URL.
 
 In another PowerShell terminal, configure and start the frontend:
 
@@ -52,7 +52,7 @@ npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL=http://localhost:8081/api/v1` in
+Set `VITE_API_BASE_URL=http://localhost:10000/api/v1` in
 `cliniccare-frontend/.env.development` and open `http://localhost:5173`.
 See [the frontend guide](cliniccare-frontend/README.md) for user-facing
 features and more setup notes.
